@@ -85,9 +85,10 @@ function openProject(index) {
   const imageLink = projectDialog.querySelector('#dialog-image-link');
   const projectLink = projectDialog.querySelector('#dialog-project-link');
   const caseStudy = projectDialog.querySelector('#dialog-case-study');
+  const objectiveEl = projectDialog.querySelector('#dialog-objective');
   const challengeEl = projectDialog.querySelector('#dialog-challenge');
-  const approachEl = projectDialog.querySelector('#dialog-approach');
-  const solutionEl = projectDialog.querySelector('#dialog-solution');
+  const contributionEl = projectDialog.querySelector('#dialog-contribution');
+  const outcomeEl = projectDialog.querySelector('#dialog-outcome');
 
   if (imageWrap) {
     imageWrap.classList.toggle('is-landscape', project.frame === 'landscape');
@@ -102,11 +103,14 @@ function openProject(index) {
   projectDialog.querySelector('#dialog-title').textContent = project.title;
   projectDialog.querySelector('#dialog-description').textContent = project.description;
 
-  const hasCaseDetails = Boolean(project.challenge || project.approach || project.solution);
+  const hasCaseDetails = Boolean(
+    project.objective || project.challenge || project.contribution || project.outcome
+  );
   if (caseStudy) caseStudy.hidden = !hasCaseDetails;
+  if (objectiveEl) objectiveEl.textContent = project.objective || '';
   if (challengeEl) challengeEl.textContent = project.challenge || '';
-  if (approachEl) approachEl.textContent = project.approach || '';
-  if (solutionEl) solutionEl.textContent = project.solution || '';
+  if (contributionEl) contributionEl.textContent = project.contribution || '';
+  if (outcomeEl) outcomeEl.textContent = project.outcome || '';
 
   const tools = projectDialog.querySelector('#dialog-tools');
   tools.replaceChildren(...project.tools.map((tool) => {
