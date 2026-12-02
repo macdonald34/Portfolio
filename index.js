@@ -5,6 +5,7 @@ const projects = window.portfolioProjects;
 const projectsGrid = document.querySelector('#projects-grid');
 const filterButtons = document.querySelectorAll('.filter-button');
 const projectDialog = document.querySelector('#project-dialog');
+let activeProject = null;
 
 function createProjectCard(project, index) {
   const article = document.createElement('article');
@@ -12,9 +13,9 @@ function createProjectCard(project, index) {
   article.dataset.projectIndex = String(index);
 
   const imageButton = document.createElement('button');
-  imageButton.className = 'project-image-button';
+  imageButton.className = `project-image-button ${project.frame === 'landscape' ? 'is-landscape' : 'is-portrait'}`;
   imageButton.type = 'button';
-  imageButton.setAttribute('aria-label', `View project: ${project.title}`);
+  imageButton.setAttribute('aria-label', `View case study: ${project.title}`);
 
   const image = document.createElement('img');
   image.src = project.image;
@@ -26,7 +27,15 @@ function createProjectCard(project, index) {
   openIcon.className = 'project-open';
   openIcon.setAttribute('aria-hidden', 'true');
   openIcon.textContent = '↗';
-  imageButton.append(image, openIcon);
+
+  if (project.featured) {
+    const badge = document.createElement('span');
+    badge.className = 'project-badge';
+    badge.textContent = 'Case study';
+    imageButton.append(image, badge, openIcon);
+  } else {
+    imageButton.append(image, openIcon);
+  }
 
   const info = document.createElement('div');
   info.className = 'project-info';
@@ -42,7 +51,13 @@ function createProjectCard(project, index) {
   const description = document.createElement('p');
   description.className = 'project-description';
   description.textContent = project.description;
-  info.append(title, category, description);
+
+  const caseCue = document.createElement('button');
+  caseCue.className = 'project-case-cue';
+  caseCue.type = 'button';
+  caseCue.innerHTML = `${project.featured ? 'Read case study' : 'View project breakdown'} <span aria-hidden="true">↗</span>`;
+
+  info.append(title, category, description, caseCue);
   article.append(imageButton, info);
 
   return article;
@@ -63,10 +78,21 @@ function renderProjects(filter = 'all') {
 function openProject(index) {
   const project = projects[index];
   if (!project || !projectDialog) return;
+  activeProject = project;
 
+  const imageWrap = projectDialog.querySelector('.dialog-image-wrap');
   const image = projectDialog.querySelector('#dialog-image');
   const imageLink = projectDialog.querySelector('#dialog-image-link');
   const projectLink = projectDialog.querySelector('#dialog-project-link');
+  const caseStudy = projectDialog.querySelector('#dialog-case-study');
+  const challengeEl = projectDialog.querySelector('#dialog-challenge');
+  const approachEl = projectDialog.querySelector('#dialog-approach');
+  const solutionEl = projectDialog.querySelector('#dialog-solution');
+
+  if (imageWrap) {
+    imageWrap.classList.toggle('is-landscape', project.frame === 'landscape');
+  }
+
   image.src = project.image;
   image.alt = project.alt;
   imageLink.href = project.image;
@@ -75,6 +101,12 @@ function openProject(index) {
   projectDialog.querySelector('#dialog-category').textContent = project.category;
   projectDialog.querySelector('#dialog-title').textContent = project.title;
   projectDialog.querySelector('#dialog-description').textContent = project.description;
+
+  const hasCaseDetails = Boolean(project.challenge || project.approach || project.solution);
+  if (caseStudy) caseStudy.hidden = !hasCaseDetails;
+  if (challengeEl) challengeEl.textContent = project.challenge || '';
+  if (approachEl) approachEl.textContent = project.approach || '';
+  if (solutionEl) solutionEl.textContent = project.solution || '';
 
   const tools = projectDialog.querySelector('#dialog-tools');
   tools.replaceChildren(...project.tools.map((tool) => {
@@ -111,6 +143,17 @@ if (projectDialog) {
   projectDialog.addEventListener('click', (event) => {
     if (event.target === projectDialog) projectDialog.close();
   });
+
+  const dialogInquire = projectDialog.querySelector('#dialog-inquire');
+  const projectTypeSelect = document.querySelector('#project-type');
+  if (dialogInquire) {
+    dialogInquire.addEventListener('click', () => {
+      if (activeProject && activeProject.inquiryType && projectTypeSelect) {
+        projectTypeSelect.value = activeProject.inquiryType;
+      }
+      projectDialog.close();
+    });
+  }
 }
 
 const menuToggle = document.querySelector('.menu-toggle');
@@ -145,6 +188,24 @@ if (currentYear) currentYear.textContent = String(new Date().getFullYear());
 
 const contactForm = document.querySelector('#contact-form');
 const formStatus = document.querySelector('#form-status');
+const copyEmailButton = document.querySelector('#copy-email-button');
+const contactEmailAddress = 'macdonaldmuhavi98@gmail.com';
+
+if (copyEmailButton && formStatus) {
+  copyEmailButton.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(contactEmailAddress);
+      copyEmailButton.textContent = 'Email copied ✓';
+      formStatus.textContent = `Copied ${contactEmailAddress} to your clipboard.`;
+    } catch {
+      formStatus.textContent = `Email address: ${contactEmailAddress}`;
+    }
+    setTimeout(() => {
+      copyEmailButton.textContent = 'Copy email address';
+    }, 3000);
+  });
+}
+
 if (contactForm && formStatus) {
   contactForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -159,13 +220,13 @@ if (contactForm && formStatus) {
     const body = [
       `Name: ${name}`,
       `Email: ${email}`,
-      `Project type: ${projectType}`,
+      `Enquiry type: ${projectType}`,
       '',
       message
     ].join('\n');
 
-    formStatus.textContent = 'Your email app should open with the message ready. Review it there and press Send to contact me.';
-    window.location.href = `mailto:macdonaldmuhavi98@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    formStatus.textContent = `Your email app should open with your enquiry to ${contactEmailAddress}. Review it there and press Send.`;
+    window.location.href = `mailto:${contactEmailAddress}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   });
 }
 
